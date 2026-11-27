@@ -39,6 +39,9 @@ pub struct SendArgs {
     /// Quote-reply to this message of the bot's chat: an `entryId` or `replyId` from an earlier --json result.
     #[arg(long, value_name = "ENTRY-ID")]
     reply_to: Option<String>,
+    /// Wake the bot via an internal host turn without posting a visible user bubble.
+    #[arg(long, conflicts_with = "wait")]
+    silent: bool,
     /// Local host port (development builds use their own default).
     #[arg(long, default_value_t = crate::service::DEFAULT_PORT)]
     port: u16,
@@ -193,7 +196,18 @@ async fn execute(args: &SendArgs) -> Result<Exit, Failure> {
     if let Some(id) = &args.reply_to {
         body["replyTo"] = id.as_str().into();
     }
+    if args.silent {
+        body["silent"] = json!(true);
+    }
     let answer = send(&base, &token, &body).await?;
+    if args.silent {
+        if args.json {
+            println!("{}", json!({"botId": bot, "silent": true}));
+        } else {
+            println!("silent=true bot={bot}");
+        }
+        return Ok(Exit::Completed);
+    }
     let mut report = Report::accepted(bot, &answer["entry"], started)?;
     if args.wait
         && let Err(e) = wait::reply(args, &token, &mut feed, &mut report).await

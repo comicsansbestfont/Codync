@@ -363,6 +363,12 @@ pub(super) async fn call(hub: &Arc<Hub>, caller: &Caller, method: &str, b: Value
             // A thread is written to through its bot and task (`taskId`), never by its own id.
             let row = hub.store.bot(bot)?.filter(|r| !r.deleted && !r.config.is_thread());
             let row = row.ok_or_else(|| anyhow!("unknown bot"))?;
+            if b["silent"].as_bool() == Some(true) {
+                anyhow::ensure!(matches!(caller, Caller::Local), "silent send is local only");
+                anyhow::ensure!(!row.config.is_group(), "silent send does not support group chats");
+                hub.send_cmd(bot, Cmd::TaskAnswer { prompt: text.to_owned(), hops: 0 })?;
+                return Ok(ControlFlow::Break(json!({"botId": bot, "silent": true})));
+            }
             // `replyTo`: the message of this chat it answers, and `replyPart` the text selected in it (`chat::replies`).
             let reply = match b["replyTo"].as_str().filter(|id| !id.is_empty()) {
                 Some(id) => Some(crate::chat::replies::quote(&hub.store, bot, id, b["replyPart"].as_str())?),
