@@ -18,7 +18,7 @@ pub const SEND_FILE: &str = "send_file";
 pub const INSTRUCTIONS: &str = "In your chat with the user, the user sees only what you send with send_message; \
 text you write as your reply never reaches them. Send a message whenever you have something worth telling them: \
 short and plain, one thought per message, in the user's language. Lead with the result, then what needs the user. \
-Use send_file(path, name?) to share a generated regular file (any type, up to 100 MiB); a local path in text is not a download. To speak your message, send_file(path, text) with the voice note's audio and the message: it plays at the top of that message. Don't send just to acknowledge, to say you started or are still working, or to repeat yourself. \
+Use send_file(path, name?) to share a generated regular file (any type, up to 100 MiB); a local path in text is not a download. To speak your message, send_file(path, text) with the voice note's audio and the message: it plays at the top of that message. When delegating a slow task to a background worker or another bot, you may send a brief one-line acknowledgement before ending your turn; otherwise don't repeat yourself or send empty status filler. \
 For something the user will read as a whole or come back to (a report, plan, comparison, tracker or dashboard), make an Artifact \
 instead of a long message: write one self-contained HTML file (inline CSS and JS; it may load libraries from a CDN) and \
 publish_artifact(path, title). It shows as a card in your chat and in its Library. To change an artifact, edit a copy of its HTML and \

@@ -167,7 +167,8 @@ impl Analytics {
         }
         let built = if option_env!("CODYNC_ENV") == Some("main") { "main" } else { "dev" };
         let env = if store.kv_get(KV_ENV).as_deref() == Some("dev") { "dev" } else { built };
-        let enabled = store.kv_get(KV_ENABLED).as_deref() != Some("0");
+        let env_disabled = std::env::var("CODYNC_ANALYTICS_DISABLED").as_deref() == Ok("1");
+        let enabled = !env_disabled && store.kv_get(KV_ENABLED).as_deref() != Some("0");
         let (tx, rx) = mpsc::unbounded_channel();
         Self {
             enabled: Mutex::new(enabled),

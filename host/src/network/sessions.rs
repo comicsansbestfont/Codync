@@ -28,6 +28,15 @@ const HOUR_MS: i64 = 60 * 60 * 1000;
 const DAY_MS: i64 = 24 * HOUR_MS;
 /// Pushes that may wake one session in an hour.
 pub const WAKES_PER_HOUR: usize = 12;
+
+/// Effective push-wake cap per hour, overridable via `CODYNC_WAKES_PER_HOUR` (1..=1000).
+fn wakes_per_hour() -> usize {
+    std::env::var("CODYNC_WAKES_PER_HOUR")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .map(|n| n.clamp(1, 1000))
+        .unwrap_or(WAKES_PER_HOUR)
+}
 /// A session keyed by its process is forgotten this long after its last call.
 const TEMPORARY_FOR_MS: i64 = DAY_MS;
 /// A session with an id and no mail waiting is forgotten this long after its last call.
@@ -447,7 +456,7 @@ impl Sessions {
         let mut wakes = self.wakes.locked();
         let w = wakes.entry(key.to_owned()).or_default();
         w.at.retain(|at| now - at < HOUR_MS);
-        if w.at.len() < WAKES_PER_HOUR {
+        if w.at.len() < wakes_per_hour() {
             return Wake::Allowed;
         }
         if w.limited.as_deref() == Some(letter) {
