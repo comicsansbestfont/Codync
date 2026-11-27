@@ -1,0 +1,42 @@
+name: build-thin-patch
+
+on:
+  push:
+    branches: [thin-patch]
+  workflow_dispatch:
+
+jobs:
+  build-linux-x86_64:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Rust (host/rust-toolchain.toml)
+        working-directory: host
+        run: |
+          rustup toolchain install
+          rustup target add x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: host
+          key: musl-main
+      - name: Install musl-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+      - name: Build codync-host (CODYNC_ENV=main)
+        working-directory: host
+        env:
+          CODYNC_ENV: main
+        run: |
+          cargo build --release --target x86_64-unknown-linux-musl --bin codync-host
+          ./target/x86_64-unknown-linux-musl/release/codync-host --version
+          strings ./target/x86_64-unknown-linux-musl/release/codync-host | grep -E "^https://(dev-)?api\.codync\.dev$" | sort -u
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codync-host-thin-patch-linux-x86_64
+          path: host/target/x86_64-unknown-linux-musl/release/codync-host
+          if-no-files-found: error
